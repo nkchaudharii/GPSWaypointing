@@ -16,19 +16,31 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import com.nit.gpswaypointing.ui.theme.GPSwayPointingTheme
+import java.io.File
+
+data class Waypoint(
+    val lati: Double,
+    val longi: Double,
+    val altitude: Double,
+    val time_stamp: Long,
+    val name: String
+)
 
 class MainActivity : ComponentActivity() {
     private val azimuth_State = mutableFloatStateOf(0f)
     private val isTrack_State = mutableStateOf(false)
     private val currLocState = mutableStateOf<Location?>(null)
+    private val waypoints_State = mutableStateListOf<Waypoint>()
 
     private lateinit var sen_Manager: SensorManager
     private var rota_Sensor: Sensor? = null
     private lateinit var loc_Manager: LocationManager
+    private lateinit var waypointsFile: File
 
     private val loc_PermReq = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -67,19 +79,61 @@ class MainActivity : ComponentActivity() {
         rota_Sensor = sen_Manager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
         loc_Manager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
 
+        // Initialize waypoints file
+        waypointsFile = File(filesDir, "waypoints.txt")
+        loadWaypoints()
+
         setContent {
             GPSwayPointingTheme {
                 WaypointDisplay(
                     rotation = azimuth_State.floatValue,
                     isTracking = isTrack_State.value,
                     currLoc = currLocState.value,
+                    waypoints = waypoints_State,
                     onTrackToggle = { toggleTrack() },
+                    onSaveWaypoint = { saveWaypoint() },
                     modifier = Modifier.fillMaxSize()
                 )
             }
         }
 
         reqLoc_Perms()
+    }
+
+    private fun loadWaypoints() {
+        try {
+            if (waypointsFile.exists()) {
+                waypointsFile.readLines().forEach { line ->
+                    if (line.isNotBlank()) {
+                        val parts = line.split("|")
+                        if (parts.size == 5) {
+                            val waypoint = Waypoint(
+                                lati = parts[0].toDouble(),
+                                longi = parts[1].toDouble(),
+                                altitude = parts[2].toDouble(),
+                                time_stamp = parts[3].toLong(),
+                                name = parts[4]
+                            )
+                            waypoints_State.add(waypoint)
+                        }
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    private fun saveWaypointsToFile() {
+        try {
+            waypointsFile.writeText(
+                waypoints_State.joinToString("\n") { waypoint ->
+                    "${waypoint.lati}|${waypoint.longi}|${waypoint.altitude}|${waypoint.time_stamp}|${waypoint.name}"
+                }
+            )
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
     }
 
     private fun reqLoc_Perms() {
@@ -118,6 +172,21 @@ class MainActivity : ComponentActivity() {
     private fun stopTrack() {
         loc_Manager.removeUpdates(loc_Listener)
         isTrack_State.value = false
+    }
+
+    private fun saveWaypoint() {
+        currLocState.value?.let { location ->
+            val waypoint = Waypoint(
+                lati = location.latitude,
+                longi = location.longitude,
+                altitude = location.altitude,
+                time_stamp = System.currentTimeMillis(),
+                name = "Waypoint ${waypoints_State.size + 1}"
+            )
+            waypoints_State.add(waypoint)
+            // Immediately save to file
+            saveWaypointsToFile()
+        }
     }
 
     override fun onResume() {

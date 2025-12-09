@@ -40,7 +40,9 @@ fun WaypointDisplay(
     rotation: Float = 0f,
     isTracking: Boolean = false,
     currLoc: Location? = null,
+    waypoints: List<Waypoint> = emptyList(),
     onTrackToggle: () -> Unit = {},
+    onSaveWaypoint: () -> Unit = {},
     label: String = "Waypoint Display",
     modifier: Modifier = Modifier
 ) {
@@ -48,7 +50,7 @@ fun WaypointDisplay(
         modifier = modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // App Name Header with colored background - fully covered
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -67,7 +69,7 @@ fun WaypointDisplay(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Compass Display
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -78,7 +80,7 @@ fun WaypointDisplay(
                 .padding(16.dp),
             contentAlignment = Alignment.Center
         ) {
-            // Rotating compass directions
+
             Box(
                 modifier = Modifier
                     .matchParentSize()
@@ -126,7 +128,7 @@ fun WaypointDisplay(
                 )
             }
 
-            // Center info - doesn't rotate
+
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.padding(horizontal = 32.dp)
@@ -166,6 +168,17 @@ fun WaypointDisplay(
                             color = WayptTextClr,
                             fontSize = 12.sp
                         )
+
+                        // Display waypoint count
+                        if (waypoints.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "Saved: ${waypoints.size} waypoint${if (waypoints.size != 1) "s" else ""}",
+                                color = NorClr,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     } ?: run {
                         Text(
                             text = "Acquiring GPS...",
@@ -179,6 +192,28 @@ fun WaypointDisplay(
         }
 
         Spacer(modifier = Modifier.height(24.dp))
+
+
+        if (isTracking && currLoc != null) {
+            Button(
+                onClick = onSaveWaypoint,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFFFF9800)
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .height(56.dp)
+            ) {
+                Text(
+                    text = "📍 SAVE CURRENT POSITION",
+                    color = Color.White,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+        }
 
         // Tracking Button
         Button(
