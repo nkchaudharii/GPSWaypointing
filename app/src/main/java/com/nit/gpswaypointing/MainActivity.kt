@@ -36,6 +36,8 @@ class MainActivity : ComponentActivity() {
     private val isTrack_State = mutableStateOf(false)
     private val currLocState = mutableStateOf<Location?>(null)
     private val waypoints_State = mutableStateListOf<Waypoint>()
+    private val showPermDenied_Dialog = mutableStateOf(false)
+    private val showClearConfirm_Dialog = mutableStateOf(false)  // NEW
 
     private lateinit var sen_Manager: SensorManager
     private var rota_Sensor: Sensor? = null
@@ -48,7 +50,10 @@ class MainActivity : ComponentActivity() {
         when {
             permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
                     permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true -> {
-                // Permission granted
+                showPermDenied_Dialog.value = false
+            }
+            else -> {
+                showPermDenied_Dialog.value = true
             }
         }
     }
@@ -79,7 +84,6 @@ class MainActivity : ComponentActivity() {
         rota_Sensor = sen_Manager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
         loc_Manager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
 
-        // Initialize waypoints file
         waypointsFile = File(filesDir, "waypoints.txt")
         loadWaypoints()
 
@@ -90,8 +94,14 @@ class MainActivity : ComponentActivity() {
                     isTracking = isTrack_State.value,
                     currLoc = currLocState.value,
                     waypoints = waypoints_State,
+                    showPermDeniedDialog = showPermDenied_Dialog.value,
+                    showClearConfirmDialog = showClearConfirm_Dialog.value,  // NEW
                     onTrackToggle = { toggleTrack() },
                     onSaveWaypoint = { saveWaypoint() },
+                    onClearWaypoints = { showClearConfirm_Dialog.value = true },  // NEW
+                    onConfirmClear = { clearAllWaypoints() },  // NEW
+                    onDismissPermDialog = { showPermDenied_Dialog.value = false },
+                    onDismissClearDialog = { showClearConfirm_Dialog.value = false },  // NEW
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -136,6 +146,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // NEW FUNCTION
+    private fun clearAllWaypoints() {
+        waypoints_State.clear()
+        saveWaypointsToFile()
+        showClearConfirm_Dialog.value = false
+    }
+
     private fun reqLoc_Perms() {
         loc_PermReq.launch(
             arrayOf(
@@ -166,6 +183,8 @@ class MainActivity : ComponentActivity() {
                 loc_Listener
             )
             isTrack_State.value = true
+        } else {
+            showPermDenied_Dialog.value = true
         }
     }
 
@@ -184,7 +203,6 @@ class MainActivity : ComponentActivity() {
                 name = "Waypoint ${waypoints_State.size + 1}"
             )
             waypoints_State.add(waypoint)
-            // Immediately save to file
             saveWaypointsToFile()
         }
     }
@@ -202,5 +220,10 @@ class MainActivity : ComponentActivity() {
         if (isTrack_State.value) {
             stopTrack()
         }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        saveWaypointsToFile()
     }
 }

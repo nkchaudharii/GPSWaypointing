@@ -14,9 +14,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,8 +43,14 @@ fun WaypointDisplay(
     isTracking: Boolean = false,
     currLoc: Location? = null,
     waypoints: List<Waypoint> = emptyList(),
+    showPermDeniedDialog: Boolean = false,
+    showClearConfirmDialog: Boolean = false,  // NEW
     onTrackToggle: () -> Unit = {},
     onSaveWaypoint: () -> Unit = {},
+    onClearWaypoints: () -> Unit = {},  // NEW
+    onConfirmClear: () -> Unit = {},  // NEW
+    onDismissPermDialog: () -> Unit = {},
+    onDismissClearDialog: () -> Unit = {},  // NEW
     label: String = "Waypoint Display",
     modifier: Modifier = Modifier
 ) {
@@ -50,7 +58,6 @@ fun WaypointDisplay(
         modifier = modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -69,7 +76,6 @@ fun WaypointDisplay(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -80,7 +86,6 @@ fun WaypointDisplay(
                 .padding(16.dp),
             contentAlignment = Alignment.Center
         ) {
-
             Box(
                 modifier = Modifier
                     .matchParentSize()
@@ -128,7 +133,6 @@ fun WaypointDisplay(
                 )
             }
 
-
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.padding(horizontal = 32.dp)
@@ -169,7 +173,6 @@ fun WaypointDisplay(
                             fontSize = 12.sp
                         )
 
-                        // Display waypoint count
                         if (waypoints.isNotEmpty()) {
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
@@ -193,7 +196,6 @@ fun WaypointDisplay(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-
         if (isTracking && currLoc != null) {
             Button(
                 onClick = onSaveWaypoint,
@@ -215,7 +217,6 @@ fun WaypointDisplay(
             Spacer(modifier = Modifier.height(12.dp))
         }
 
-        // Tracking Button
         Button(
             onClick = onTrackToggle,
             colors = ButtonDefaults.buttonColors(
@@ -243,6 +244,97 @@ fun WaypointDisplay(
             )
         }
 
+        // NEW: Clear Waypoints Button
+        if (waypoints.isNotEmpty() && !isTracking) {
+            Spacer(modifier = Modifier.height(12.dp))
+            TextButton(
+                onClick = onClearWaypoints,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            ) {
+                Text(
+                    text = "Clear All Waypoints",
+                    color = Color(0xFFE53935),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
         Spacer(modifier = Modifier.height(16.dp))
     }
+
+    // Permission Denied Dialog
+    if (showPermDeniedDialog) {
+        PermissionDeniedDialog(onDismiss = onDismissPermDialog)
+    }
+
+    // NEW: Clear Confirmation Dialog
+    if (showClearConfirmDialog) {
+        ClearConfirmDialog(
+            onConfirm = onConfirmClear,
+            onDismiss = onDismissClearDialog
+        )
+    }
+}
+
+@Composable
+fun PermissionDeniedDialog(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "Location Permission Required",
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Text(
+                text = "This app needs location permission to track your GPS position and save waypoints. " +
+                        "Please grant location permission in your device settings to use tracking features."
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("OK", color = Wayptbrclr)
+            }
+        }
+    )
+}
+
+// NEW: Clear Confirmation Dialog
+@Composable
+fun ClearConfirmDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "Clear All Waypoints?",
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFFE53935)
+            )
+        },
+        text = {
+            Text(
+                text = "This will permanently delete all saved waypoints. This action cannot be undone."
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = Color(0xFFE53935)
+                )
+            ) {
+                Text("DELETE ALL", fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("CANCEL", color = Wayptbrclr)
+            }
+        }
+    )
 }
