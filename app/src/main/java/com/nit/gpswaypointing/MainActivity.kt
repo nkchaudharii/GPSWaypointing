@@ -36,8 +36,9 @@ class MainActivity : ComponentActivity() {
     private val isTrack_State = mutableStateOf(false)
     private val currLocState = mutableStateOf<Location?>(null)
     private val waypoints_State = mutableStateListOf<Waypoint>()
+    private val selectedWaypoint_State = mutableStateOf<Waypoint?>(null)
     private val showPermDenied_Dialog = mutableStateOf(false)
-    private val showClearConfirm_Dialog = mutableStateOf(false)  // NEW
+    private val showClearConfirm_Dialog = mutableStateOf(false)
 
     private lateinit var sen_Manager: SensorManager
     private var rota_Sensor: Sensor? = null
@@ -94,14 +95,16 @@ class MainActivity : ComponentActivity() {
                     isTracking = isTrack_State.value,
                     currLoc = currLocState.value,
                     waypoints = waypoints_State,
+                    selectedWaypoint = selectedWaypoint_State.value,
                     showPermDeniedDialog = showPermDenied_Dialog.value,
-                    showClearConfirmDialog = showClearConfirm_Dialog.value,  // NEW
+                    showClearConfirmDialog = showClearConfirm_Dialog.value,
                     onTrackToggle = { toggleTrack() },
                     onSaveWaypoint = { saveWaypoint() },
-                    onClearWaypoints = { showClearConfirm_Dialog.value = true },  // NEW
-                    onConfirmClear = { clearAllWaypoints() },  // NEW
+                    onSelectWaypoint = { waypoint -> selectedWaypoint_State.value = waypoint },
+                    onClearWaypoints = { showClearConfirm_Dialog.value = true },
+                    onConfirmClear = { clearAllWaypoints() },
                     onDismissPermDialog = { showPermDenied_Dialog.value = false },
-                    onDismissClearDialog = { showClearConfirm_Dialog.value = false },  // NEW
+                    onDismissClearDialog = { showClearConfirm_Dialog.value = false },
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -146,9 +149,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // NEW FUNCTION
     private fun clearAllWaypoints() {
         waypoints_State.clear()
+        selectedWaypoint_State.value = null
         saveWaypointsToFile()
         showClearConfirm_Dialog.value = false
     }

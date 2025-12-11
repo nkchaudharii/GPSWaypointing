@@ -3,6 +3,7 @@ package com.nit.gpswaypointing
 import android.location.Location
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,22 +15,36 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Divider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-// Constants for styling - GPS/Map themed colors
+// Constants for styling
 private val Wayptbgclr = Color(0xFF1E3A5F)
 private val Wayptbrclr = Color(0xFF4CAF50)
 private val WayptBrWidth = 3.dp
@@ -43,17 +58,21 @@ fun WaypointDisplay(
     isTracking: Boolean = false,
     currLoc: Location? = null,
     waypoints: List<Waypoint> = emptyList(),
+    selectedWaypoint: Waypoint? = null,
     showPermDeniedDialog: Boolean = false,
-    showClearConfirmDialog: Boolean = false,  // NEW
+    showClearConfirmDialog: Boolean = false,
     onTrackToggle: () -> Unit = {},
     onSaveWaypoint: () -> Unit = {},
-    onClearWaypoints: () -> Unit = {},  // NEW
-    onConfirmClear: () -> Unit = {},  // NEW
+    onSelectWaypoint: (Waypoint?) -> Unit = {},
+    onClearWaypoints: () -> Unit = {},
+    onConfirmClear: () -> Unit = {},
     onDismissPermDialog: () -> Unit = {},
-    onDismissClearDialog: () -> Unit = {},  // NEW
+    onDismissClearDialog: () -> Unit = {},
     label: String = "Waypoint Display",
     modifier: Modifier = Modifier
 ) {
+    var showWaypointList by remember { mutableStateOf(false) }
+
     Column(
         modifier = modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -70,8 +89,22 @@ fun WaypointDisplay(
                 text = "GPS WayPointing",
                 color = Color.White,
                 fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
             )
+
+            if (waypoints.isNotEmpty()) {
+                Text(
+                    text = "${waypoints.size}",
+                    color = NorClr,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.2f))
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -137,64 +170,98 @@ fun WaypointDisplay(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.padding(horizontal = 32.dp)
             ) {
-                Text(
-                    text = label,
-                    textAlign = TextAlign.Center,
-                    color = WayptTextClr,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Medium
-                )
+                if (selectedWaypoint != null) {
+                    Text(
+                        text = selectedWaypoint.name,
+                        color = NorClr,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    TextButton(onClick = { onSelectWaypoint(null) }) {
+                        Text("Clear Selection", color = Color(0xFFFF9800))
+                    }
+                } else {
+                    Text(
+                        text = label,
+                        textAlign = TextAlign.Center,
+                        color = WayptTextClr,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Medium
+                    )
 
-                if (isTracking) {
-                    Spacer(modifier = Modifier.height(12.dp))
+                    if (isTracking) {
+                        Spacer(modifier = Modifier.height(12.dp))
 
-                    currLoc?.let { loc ->
-                        Text(
-                            text = "GPS Location",
-                            color = NorClr,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Lat: %.6f°".format(loc.latitude),
-                            color = WayptTextClr,
-                            fontSize = 13.sp
-                        )
-                        Text(
-                            text = "Lon: %.6f°".format(loc.longitude),
-                            color = WayptTextClr,
-                            fontSize = 13.sp
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Alt: %.1f m".format(loc.altitude),
-                            color = WayptTextClr,
-                            fontSize = 12.sp
-                        )
-
-                        if (waypoints.isNotEmpty()) {
-                            Spacer(modifier = Modifier.height(8.dp))
+                        currLoc?.let { loc ->
                             Text(
-                                text = "Saved: ${waypoints.size} waypoint${if (waypoints.size != 1) "s" else ""}",
+                                text = "GPS Location",
                                 color = NorClr,
-                                fontSize = 12.sp,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Lat: %.6f°".format(loc.latitude),
+                                color = WayptTextClr,
+                                fontSize = 13.sp
+                            )
+                            Text(
+                                text = "Lon: %.6f°".format(loc.longitude),
+                                color = WayptTextClr,
+                                fontSize = 13.sp
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Alt: %.1f m".format(loc.altitude),
+                                color = WayptTextClr,
+                                fontSize = 12.sp
+                            )
+
+                            if (waypoints.isNotEmpty()) {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = "Saved: ${waypoints.size} waypoint${if (waypoints.size != 1) "s" else ""}",
+                                    color = NorClr,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        } ?: run {
+                            Text(
+                                text = "Acquiring GPS...",
+                                color = NorClr,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
-                    } ?: run {
-                        Text(
-                            text = "Acquiring GPS...",
-                            color = NorClr,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold
-                        )
                     }
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(16.dp))
+
+        if (waypoints.isNotEmpty()) {
+            Button(
+                onClick = { showWaypointList = !showWaypointList },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF2196F3)
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .height(48.dp)
+            ) {
+                Text(
+                    text = if (showWaypointList) "HIDE WAYPOINTS" else "SELECT WAYPOINT",
+                    color = Color.White,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+        }
 
         if (isTracking && currLoc != null) {
             Button(
@@ -244,7 +311,6 @@ fun WaypointDisplay(
             )
         }
 
-        // NEW: Clear Waypoints Button
         if (waypoints.isNotEmpty() && !isTracking) {
             Spacer(modifier = Modifier.height(12.dp))
             TextButton(
@@ -263,17 +329,146 @@ fun WaypointDisplay(
         Spacer(modifier = Modifier.height(16.dp))
     }
 
-    // Permission Denied Dialog
+    if (showWaypointList) {
+        WaypointListSheet(
+            waypoints = waypoints,
+            selectedWaypoint = selectedWaypoint,
+            onSelectWaypoint = { waypoint ->
+                onSelectWaypoint(waypoint)
+                showWaypointList = false
+            },
+            onDismiss = { showWaypointList = false }
+        )
+    }
+
     if (showPermDeniedDialog) {
         PermissionDeniedDialog(onDismiss = onDismissPermDialog)
     }
 
-    // NEW: Clear Confirmation Dialog
     if (showClearConfirmDialog) {
         ClearConfirmDialog(
             onConfirm = onConfirmClear,
             onDismiss = onDismissClearDialog
         )
+    }
+}
+
+@Composable
+fun WaypointListSheet(
+    waypoints: List<Waypoint>,
+    selectedWaypoint: Waypoint?,
+    onSelectWaypoint: (Waypoint) -> Unit,
+    onDismiss: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.5f))
+            .clickable { onDismiss() }
+    ) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+                .align(Alignment.BottomCenter)
+                .clickable(enabled = false) { },
+            colors = CardDefaults.cardColors(containerColor = Color.White)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Select Waypoint",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = onDismiss) {
+                        Text("Close", color = Wayptbrclr)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+                Divider()
+                Spacer(modifier = Modifier.height(8.dp))
+
+                LazyColumn(
+                    modifier = Modifier.height(300.dp)
+                ) {
+                    items(waypoints.reversed()) { waypoint ->
+                        WaypointListItem(
+                            waypoint = waypoint,
+                            isSelected = waypoint == selectedWaypoint,
+                            onClick = { onSelectWaypoint(waypoint) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun WaypointListItem(
+    waypoint: Waypoint,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    val dateFormat = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isSelected) Wayptbrclr.copy(alpha = 0.2f) else Color(0xFFF5F5F5)
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = if (isSelected) "📍" else "📌",
+                fontSize = 24.sp,
+                modifier = Modifier.padding(end = 12.dp)
+            )
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = waypoint.name,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = dateFormat.format(Date(waypoint.time_stamp)),
+                    fontSize = 12.sp,
+                    color = Color.Gray
+                )
+                Text(
+                    text = "Alt: %.1f m".format(waypoint.altitude),
+                    fontSize = 11.sp,
+                    color = Color.Gray
+                )
+            }
+
+            if (isSelected) {
+                Text(
+                    text = "✓",
+                    fontSize = 20.sp,
+                    color = Wayptbrclr,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
     }
 }
 
@@ -301,7 +496,6 @@ fun PermissionDeniedDialog(onDismiss: () -> Unit) {
     )
 }
 
-// NEW: Clear Confirmation Dialog
 @Composable
 fun ClearConfirmDialog(
     onConfirm: () -> Unit,
