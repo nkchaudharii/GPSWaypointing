@@ -22,6 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import com.nit.gpswaypointing.ui.theme.GPSwayPointingTheme
 import java.io.File
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
 
 data class Waypoint(
     val lati: Double,
@@ -96,6 +99,7 @@ class MainActivity : ComponentActivity() {
                     currLoc = currLocState.value,
                     waypoints = waypoints_State,
                     selectedWaypoint = selectedWaypoint_State.value,
+                    bearingToWaypoint = calcBearToWaypoint(),  // NEW
                     showPermDeniedDialog = showPermDenied_Dialog.value,
                     showClearConfirmDialog = showClearConfirm_Dialog.value,
                     onTrackToggle = { toggleTrack() },
@@ -111,6 +115,26 @@ class MainActivity : ComponentActivity() {
         }
 
         reqLoc_Perms()
+    }
+
+    // NEW: Calculate bearing to selected waypoint
+    private fun calcBearToWaypoint(): Float? {
+        val currLoc = currLocState.value ?: return null
+        val selectedWp = selectedWaypoint_State.value ?: return null
+
+        val lat1 = Math.toRadians(currLoc.latitude)
+        val lat2 = Math.toRadians(selectedWp.lati)
+        val lon1 = Math.toRadians(currLoc.longitude)
+        val lon2 = Math.toRadians(selectedWp.longi)
+
+        val dLon = lon2 - lon1
+        val y = sin(dLon) * cos(lat2)
+        val x = cos(lat1) * sin(lat2) - sin(lat1) * cos(lat2) * cos(dLon)
+
+        var bearing = Math.toDegrees(atan2(y, x))
+        bearing = (bearing + 360) % 360
+
+        return bearing.toFloat()
     }
 
     private fun loadWaypoints() {
