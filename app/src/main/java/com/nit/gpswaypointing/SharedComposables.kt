@@ -61,7 +61,8 @@ fun WaypointDisplay(
     currLoc: Location? = null,
     waypoints: List<Waypoint> = emptyList(),
     selectedWaypoint: Waypoint? = null,
-    bearingToWaypoint: Float? = null,  // NEW
+    bearingToWaypoint: Float? = null,
+    distanceToWaypoint: Float? = null,  // NEW
     showPermDeniedDialog: Boolean = false,
     showClearConfirmDialog: Boolean = false,
     onTrackToggle: () -> Unit = {},
@@ -169,7 +170,6 @@ fun WaypointDisplay(
                 )
             }
 
-            // NEW: Waypoint direction arrow
             if (selectedWaypoint != null && bearingToWaypoint != null) {
                 Box(
                     modifier = Modifier
@@ -195,6 +195,22 @@ fun WaypointDisplay(
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
+
+                    // NEW: Distance display
+                    distanceToWaypoint?.let { dist ->
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = if (dist < 1000) {
+                                "%.0f m".format(dist)
+                            } else {
+                                "%.2f km".format(dist / 1000)
+                            },
+                            color = WayptTextClr,
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
                     Spacer(modifier = Modifier.height(8.dp))
                     TextButton(onClick = { onSelectWaypoint(null) }) {
                         Text("Clear Selection", color = Color(0xFFFF9800))

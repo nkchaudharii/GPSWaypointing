@@ -99,7 +99,8 @@ class MainActivity : ComponentActivity() {
                     currLoc = currLocState.value,
                     waypoints = waypoints_State,
                     selectedWaypoint = selectedWaypoint_State.value,
-                    bearingToWaypoint = calcBearToWaypoint(),  // NEW
+                    bearingToWaypoint = calcBearToWaypoint(),
+                    distanceToWaypoint = calcDistToWaypoint(),  // NEW
                     showPermDeniedDialog = showPermDenied_Dialog.value,
                     showClearConfirmDialog = showClearConfirm_Dialog.value,
                     onTrackToggle = { toggleTrack() },
@@ -117,7 +118,6 @@ class MainActivity : ComponentActivity() {
         reqLoc_Perms()
     }
 
-    // NEW: Calculate bearing to selected waypoint
     private fun calcBearToWaypoint(): Float? {
         val currLoc = currLocState.value ?: return null
         val selectedWp = selectedWaypoint_State.value ?: return null
@@ -135,6 +135,22 @@ class MainActivity : ComponentActivity() {
         bearing = (bearing + 360) % 360
 
         return bearing.toFloat()
+    }
+
+    // NEW: Calculate distance to selected waypoint
+    private fun calcDistToWaypoint(): Float? {
+        val currLoc = currLocState.value ?: return null
+        val selectedWp = selectedWaypoint_State.value ?: return null
+
+        val results = FloatArray(1)
+        Location.distanceBetween(
+            currLoc.latitude,
+            currLoc.longitude,
+            selectedWp.lati,
+            selectedWp.longi,
+            results
+        )
+        return results[0]
     }
 
     private fun loadWaypoints() {
