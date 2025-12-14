@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,6 +42,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -49,9 +51,10 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.cos
+import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.math.sqrt
 
-// Constants for styling
 private val Wayptbgclr = Color(0xFF1E3A5F)
 private val Wayptbrclr = Color(0xFF4CAF50)
 private val WayptBrWidth = 3.dp
@@ -143,11 +146,44 @@ fun WaypointDisplay(
                 .padding(16.dp),
             contentAlignment = Alignment.Center
         ) {
-            // TASK 13 & 14: Canvas with waypoint circles and highlighting
-            Canvas(modifier = Modifier.matchParentSize()) {
+            Canvas(
+                modifier = Modifier
+                    .matchParentSize()
+                    .pointerInput(nearbyWaypoints, rotation) {
+                        detectTapGestures { offset ->
+                            val centerX = size.width / 2f
+                            val centerY = size.height / 2f
+                            val maxRadius = minOf(size.width, size.height) / 2f
+
+                            nearbyWaypoints.forEach { waypointInfo ->
+                                val radiusFraction = waypointInfo.distance / 500f
+                                val radius = maxRadius * radiusFraction
+
+                                val angleRad = Math.toRadians(
+                                    (waypointInfo.bearing - rotation).toDouble()
+                                )
+
+                                val x = centerX + (radius * sin(angleRad)).toFloat()
+                                val y = centerY - (radius * cos(angleRad)).toFloat()
+
+                                val dx = offset.x - x
+                                val dy = offset.y - y
+                                val distance = sqrt(dx.pow(2) + dy.pow(2))
+
+                                val isSelected = waypointInfo.waypoint == selectedWaypoint
+                                val tapRadius = if (isSelected) 20f else 16f
+
+                                if (distance <= tapRadius) {
+                                    onSelectWaypoint(waypointInfo.waypoint)
+                                    return@detectTapGestures
+                                }
+                            }
+                        }
+                    }
+            ) {
                 val centerX = size.width / 2
                 val centerY = size.height / 2
-                val maxRadius = size.minDimension / 2
+                val maxRadius = minOf(size.width, size.height) / 2
 
                 nearbyWaypoints.forEachIndexed { index, waypointInfo ->
                     val radiusFraction = waypointInfo.distance / 500f
@@ -158,11 +194,9 @@ fun WaypointDisplay(
                     val x = centerX + (radius * sin(angleRad)).toFloat()
                     val y = centerY - (radius * cos(angleRad)).toFloat()
 
-                    // TASK 14: Check if this is the selected waypoint
                     val isSelected = waypointInfo.waypoint == selectedWaypoint
 
                     if (isSelected) {
-                        // TASK 14: Draw outer white ring for selected waypoint
                         drawCircle(
                             color = Color.White,
                             radius = 20f,
@@ -170,7 +204,6 @@ fun WaypointDisplay(
                             style = Stroke(width = 3f)
                         )
 
-                        // TASK 14: Draw pulsing effect with semi-transparent ring
                         drawCircle(
                             color = Color.White.copy(alpha = 0.3f),
                             radius = 26f,
@@ -178,14 +211,12 @@ fun WaypointDisplay(
                             style = Stroke(width = 2f)
                         )
 
-                        // TASK 14: Draw the waypoint circle larger when selected
                         drawCircle(
                             color = getWaypointColor(index),
                             radius = 16f,
                             center = Offset(x, y)
                         )
                     } else {
-                        // TASK 13: Draw normal waypoint
                         drawCircle(
                             color = getWaypointColor(index),
                             radius = 12f,
