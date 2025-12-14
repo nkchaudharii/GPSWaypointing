@@ -34,6 +34,12 @@ data class Waypoint(
     val name: String
 )
 
+data class WaypointDisplayInfo(
+    val waypoint: Waypoint,
+    val distance: Float,
+    val bearing: Float
+)
+
 class MainActivity : ComponentActivity() {
     private val azimuth_State = mutableFloatStateOf(0f)
     private val isTrack_State = mutableStateOf(false)
@@ -100,7 +106,8 @@ class MainActivity : ComponentActivity() {
                     waypoints = waypoints_State,
                     selectedWaypoint = selectedWaypoint_State.value,
                     bearingToWaypoint = calcBearToWaypoint(),
-                    distanceToWaypoint = calcDistToWaypoint(),  // NEW
+                    distanceToWaypoint = calcDistToWaypoint(),
+                    nearbyWaypoints = getNearbyWaypoints(),
                     showPermDeniedDialog = showPermDenied_Dialog.value,
                     showClearConfirmDialog = showClearConfirm_Dialog.value,
                     onTrackToggle = { toggleTrack() },
@@ -137,7 +144,6 @@ class MainActivity : ComponentActivity() {
         return bearing.toFloat()
     }
 
-    // NEW: Calculate distance to selected waypoint
     private fun calcDistToWaypoint(): Float? {
         val currLoc = currLocState.value ?: return null
         val selectedWp = selectedWaypoint_State.value ?: return null
@@ -151,6 +157,40 @@ class MainActivity : ComponentActivity() {
             results
         )
         return results[0]
+    }
+
+    private fun getNearbyWaypoints(): List<WaypointDisplayInfo> {
+        val currLoc = currLocState.value ?: return emptyList()
+
+        return waypoints_State.mapNotNull { waypoint ->
+            val results = FloatArray(1)
+            Location.distanceBetween(
+                currLoc.latitude,
+                currLoc.longitude,
+                waypoint.lati,
+                waypoint.longi,
+                results
+            )
+            val distance = results[0]
+
+            if (distance <= 500f) {
+                val lat1 = Math.toRadians(currLoc.latitude)
+                val lat2 = Math.toRadians(waypoint.lati)
+                val lon1 = Math.toRadians(currLoc.longitude)
+                val lon2 = Math.toRadians(waypoint.longi)
+
+                val dLon = lon2 - lon1
+                val y = sin(dLon) * cos(lat2)
+                val x = cos(lat1) * sin(lat2) - sin(lat1) * cos(lat2) * cos(dLon)
+
+                var bearing = Math.toDegrees(atan2(y, x))
+                bearing = (bearing + 360) % 360
+
+                WaypointDisplayInfo(waypoint, distance, bearing.toFloat())
+            } else {
+                null
+            }
+        }
     }
 
     private fun loadWaypoints() {

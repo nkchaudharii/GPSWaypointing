@@ -1,6 +1,7 @@
 package com.nit.gpswaypointing
 
 import android.location.Location
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,7 +25,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Divider
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,7 +37,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -45,6 +48,8 @@ import androidx.compose.ui.unit.sp
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.cos
+import kotlin.math.sin
 
 // Constants for styling
 private val Wayptbgclr = Color(0xFF1E3A5F)
@@ -54,6 +59,20 @@ private val WayptTextClr = Color.White
 private val NorClr = Color(0xFFFFD700)
 private val OthDirClr = Color.White
 
+private fun getWaypointColor(index: Int): Color {
+    val colors = listOf(
+        Color(0xFFFF6B6B),
+        Color(0xFF4ECDC4),
+        Color(0xFFFFE66D),
+        Color(0xFF95E1D3),
+        Color(0xFFF38181),
+        Color(0xFFAA96DA),
+        Color(0xFFFCACA0),
+        Color(0xFF6BCB77)
+    )
+    return colors[index % colors.size]
+}
+
 @Composable
 fun WaypointDisplay(
     rotation: Float = 0f,
@@ -62,7 +81,8 @@ fun WaypointDisplay(
     waypoints: List<Waypoint> = emptyList(),
     selectedWaypoint: Waypoint? = null,
     bearingToWaypoint: Float? = null,
-    distanceToWaypoint: Float? = null,  // NEW
+    distanceToWaypoint: Float? = null,
+    nearbyWaypoints: List<WaypointDisplayInfo> = emptyList(),
     showPermDeniedDialog: Boolean = false,
     showClearConfirmDialog: Boolean = false,
     onTrackToggle: () -> Unit = {},
@@ -72,8 +92,8 @@ fun WaypointDisplay(
     onConfirmClear: () -> Unit = {},
     onDismissPermDialog: () -> Unit = {},
     onDismissClearDialog: () -> Unit = {},
-    label: String = "Waypoint Display",
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    label: String = "Waypoint Display"
 ) {
     var showWaypointList by remember { mutableStateOf(false) }
 
@@ -123,6 +143,58 @@ fun WaypointDisplay(
                 .padding(16.dp),
             contentAlignment = Alignment.Center
         ) {
+            // TASK 13 & 14: Canvas with waypoint circles and highlighting
+            Canvas(modifier = Modifier.matchParentSize()) {
+                val centerX = size.width / 2
+                val centerY = size.height / 2
+                val maxRadius = size.minDimension / 2
+
+                nearbyWaypoints.forEachIndexed { index, waypointInfo ->
+                    val radiusFraction = waypointInfo.distance / 500f
+                    val radius = maxRadius * radiusFraction
+
+                    val angleRad = Math.toRadians((waypointInfo.bearing - rotation).toDouble())
+
+                    val x = centerX + (radius * sin(angleRad)).toFloat()
+                    val y = centerY - (radius * cos(angleRad)).toFloat()
+
+                    // TASK 14: Check if this is the selected waypoint
+                    val isSelected = waypointInfo.waypoint == selectedWaypoint
+
+                    if (isSelected) {
+                        // TASK 14: Draw outer white ring for selected waypoint
+                        drawCircle(
+                            color = Color.White,
+                            radius = 20f,
+                            center = Offset(x, y),
+                            style = Stroke(width = 3f)
+                        )
+
+                        // TASK 14: Draw pulsing effect with semi-transparent ring
+                        drawCircle(
+                            color = Color.White.copy(alpha = 0.3f),
+                            radius = 26f,
+                            center = Offset(x, y),
+                            style = Stroke(width = 2f)
+                        )
+
+                        // TASK 14: Draw the waypoint circle larger when selected
+                        drawCircle(
+                            color = getWaypointColor(index),
+                            radius = 16f,
+                            center = Offset(x, y)
+                        )
+                    } else {
+                        // TASK 13: Draw normal waypoint
+                        drawCircle(
+                            color = getWaypointColor(index),
+                            radius = 12f,
+                            center = Offset(x, y)
+                        )
+                    }
+                }
+            }
+
             Box(
                 modifier = Modifier
                     .matchParentSize()
@@ -196,7 +268,6 @@ fun WaypointDisplay(
                         fontWeight = FontWeight.Bold
                     )
 
-                    // NEW: Distance display
                     distanceToWaypoint?.let { dist ->
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
@@ -427,7 +498,7 @@ fun WaypointListSheet(
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
-                Divider()
+                HorizontalDivider()
                 Spacer(modifier = Modifier.height(8.dp))
 
                 LazyColumn(
