@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -99,6 +101,8 @@ fun WaypointDisplay(
     label: String = "Waypoint Display"
 ) {
     var showWaypointList by remember { mutableStateOf(false) }
+    // TASK 17: Pinch-to-zoom scale (500m to 2000m)
+    var compassScale by remember { mutableFloatStateOf(500f) }
 
     Column(
         modifier = modifier.fillMaxSize(),
@@ -118,6 +122,15 @@ fun WaypointDisplay(
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
+            )
+
+            // TASK 17: Display current scale
+            Text(
+                text = "${compassScale.toInt()}m",
+                color = Color(0xFF00BCD4),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(end = 8.dp)
             )
 
             if (waypoints.isNotEmpty()) {
@@ -149,33 +162,42 @@ fun WaypointDisplay(
             Canvas(
                 modifier = Modifier
                     .matchParentSize()
-                    .pointerInput(nearbyWaypoints, rotation) {
+                    // TASK 17: Add pinch-to-zoom gesture
+                    .pointerInput(nearbyWaypoints, rotation, compassScale) {
+                        detectTransformGestures { _, _, zoom, _ ->
+                            compassScale = (compassScale * zoom).coerceIn(500f, 2000f)
+                        }
+                    }
+                    .pointerInput(nearbyWaypoints, rotation, compassScale) {
                         detectTapGestures { offset ->
                             val centerX = size.width / 2f
                             val centerY = size.height / 2f
                             val maxRadius = minOf(size.width, size.height) / 2f
 
                             nearbyWaypoints.forEach { waypointInfo ->
-                                val radiusFraction = waypointInfo.distance / 500f
-                                val radius = maxRadius * radiusFraction
+                                // TASK 17: Use dynamic scale instead of fixed 500m
+                                if (waypointInfo.distance <= compassScale) {
+                                    val radiusFraction = waypointInfo.distance / compassScale
+                                    val radius = maxRadius * radiusFraction
 
-                                val angleRad = Math.toRadians(
-                                    (waypointInfo.bearing - rotation).toDouble()
-                                )
+                                    val angleRad = Math.toRadians(
+                                        (waypointInfo.bearing - rotation).toDouble()
+                                    )
 
-                                val x = centerX + (radius * sin(angleRad)).toFloat()
-                                val y = centerY - (radius * cos(angleRad)).toFloat()
+                                    val x = centerX + (radius * sin(angleRad)).toFloat()
+                                    val y = centerY - (radius * cos(angleRad)).toFloat()
 
-                                val dx = offset.x - x
-                                val dy = offset.y - y
-                                val distance = sqrt(dx.pow(2) + dy.pow(2))
+                                    val dx = offset.x - x
+                                    val dy = offset.y - y
+                                    val distance = sqrt(dx.pow(2) + dy.pow(2))
 
-                                val isSelected = waypointInfo.waypoint == selectedWaypoint
-                                val tapRadius = if (isSelected) 20f else 16f
+                                    val isSelected = waypointInfo.waypoint == selectedWaypoint
+                                    val tapRadius = if (isSelected) 20f else 16f
 
-                                if (distance <= tapRadius) {
-                                    onSelectWaypoint(waypointInfo.waypoint)
-                                    return@detectTapGestures
+                                    if (distance <= tapRadius) {
+                                        onSelectWaypoint(waypointInfo.waypoint)
+                                        return@detectTapGestures
+                                    }
                                 }
                             }
                         }
@@ -186,42 +208,45 @@ fun WaypointDisplay(
                 val maxRadius = minOf(size.width, size.height) / 2
 
                 nearbyWaypoints.forEachIndexed { index, waypointInfo ->
-                    val radiusFraction = waypointInfo.distance / 500f
-                    val radius = maxRadius * radiusFraction
+                    // TASK 17: Only show waypoints within current scale
+                    if (waypointInfo.distance <= compassScale) {
+                        val radiusFraction = waypointInfo.distance / compassScale
+                        val radius = maxRadius * radiusFraction
 
-                    val angleRad = Math.toRadians((waypointInfo.bearing - rotation).toDouble())
+                        val angleRad = Math.toRadians((waypointInfo.bearing - rotation).toDouble())
 
-                    val x = centerX + (radius * sin(angleRad)).toFloat()
-                    val y = centerY - (radius * cos(angleRad)).toFloat()
+                        val x = centerX + (radius * sin(angleRad)).toFloat()
+                        val y = centerY - (radius * cos(angleRad)).toFloat()
 
-                    val isSelected = waypointInfo.waypoint == selectedWaypoint
+                        val isSelected = waypointInfo.waypoint == selectedWaypoint
 
-                    if (isSelected) {
-                        drawCircle(
-                            color = Color.White,
-                            radius = 20f,
-                            center = Offset(x, y),
-                            style = Stroke(width = 3f)
-                        )
+                        if (isSelected) {
+                            drawCircle(
+                                color = Color.White,
+                                radius = 20f,
+                                center = Offset(x, y),
+                                style = Stroke(width = 3f)
+                            )
 
-                        drawCircle(
-                            color = Color.White.copy(alpha = 0.3f),
-                            radius = 26f,
-                            center = Offset(x, y),
-                            style = Stroke(width = 2f)
-                        )
+                            drawCircle(
+                                color = Color.White.copy(alpha = 0.3f),
+                                radius = 26f,
+                                center = Offset(x, y),
+                                style = Stroke(width = 2f)
+                            )
 
-                        drawCircle(
-                            color = getWaypointColor(index),
-                            radius = 16f,
-                            center = Offset(x, y)
-                        )
-                    } else {
-                        drawCircle(
-                            color = getWaypointColor(index),
-                            radius = 12f,
-                            center = Offset(x, y)
-                        )
+                            drawCircle(
+                                color = getWaypointColor(index),
+                                radius = 16f,
+                                center = Offset(x, y)
+                            )
+                        } else {
+                            drawCircle(
+                                color = getWaypointColor(index),
+                                radius = 12f,
+                                center = Offset(x, y)
+                            )
+                        }
                     }
                 }
             }
