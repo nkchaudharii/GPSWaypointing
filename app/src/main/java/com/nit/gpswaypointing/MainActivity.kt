@@ -83,8 +83,10 @@ class MainActivity : ComponentActivity() {
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
     }
 
+    // TASK 18: Updated location listener to check auto-select
     private val loc_Listener = LocationListener { location ->
         currLocState.value = location
+        checkAutoSelectPreviousWaypoint()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -123,6 +125,35 @@ class MainActivity : ComponentActivity() {
         }
 
         reqLoc_Perms()
+    }
+
+    // TASK 18: New function to auto-select previous waypoint within 10m
+    private fun checkAutoSelectPreviousWaypoint() {
+        val currLoc = currLocState.value ?: return
+        val selectedWp = selectedWaypoint_State.value ?: return
+
+        // Calculate distance to currently selected waypoint
+        val results = FloatArray(1)
+        Location.distanceBetween(
+            currLoc.latitude,
+            currLoc.longitude,
+            selectedWp.lati,
+            selectedWp.longi,
+            results
+        )
+        val distanceToSelected = results[0]
+
+        // If within 10 meters of current waypoint, select the previous one
+        if (distanceToSelected <= 10f) {
+            val currentIndex = waypoints_State.indexOf(selectedWp)
+            if (currentIndex > 0) {
+                // Select the previous waypoint in the list
+                selectedWaypoint_State.value = waypoints_State[currentIndex - 1]
+            } else {
+                // If at first waypoint, deselect
+                selectedWaypoint_State.value = null
+            }
+        }
     }
 
     private fun calcBearToWaypoint(): Float? {
