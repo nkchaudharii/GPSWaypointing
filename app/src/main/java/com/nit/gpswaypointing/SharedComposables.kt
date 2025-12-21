@@ -64,6 +64,13 @@ private val WayptTextClr = Color.White
 private val NorClr = Color(0xFFFFD700)
 private val OthDirClr = Color.White
 
+// Updated unique button colors
+private val SelectWaypointBtnColor = Color(0xFF7C4DFF) // Deep Purple
+private val SavePositionBtnColor = Color(0xFFFF6F00) // Deep Orange
+private val StartTrackingBtnColor = Color(0xFF00BFA5) // Teal Accent
+private val StopTrackingBtnColor = Color(0xFFFF1744) // Red Accent
+private val ClearBtnColor = Color(0xFFD32F2F) // Red 700
+
 private fun getWaypointColor(index: Int): Color {
     val colors = listOf(
         Color(0xFFFF6B6B),
@@ -407,7 +414,7 @@ fun WaypointDisplay(
             Button(
                 onClick = { showWaypointList = !showWaypointList },
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF2196F3)
+                    containerColor = SelectWaypointBtnColor
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -428,7 +435,7 @@ fun WaypointDisplay(
             Button(
                 onClick = onSaveWaypoint,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFFFF9800)
+                    containerColor = SavePositionBtnColor
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -448,7 +455,7 @@ fun WaypointDisplay(
         Button(
             onClick = onTrackToggle,
             colors = ButtonDefaults.buttonColors(
-                containerColor = if (isTracking) Color(0xFFE53935) else Wayptbrclr
+                containerColor = if (isTracking) StopTrackingBtnColor else StartTrackingBtnColor
             ),
             modifier = Modifier
                 .fillMaxWidth()
@@ -467,7 +474,7 @@ fun WaypointDisplay(
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = "● Tracking active - Updates every 5s",
-                color = Color(0xFF4CAF50),
+                color = StartTrackingBtnColor,
                 fontSize = 12.sp
             )
         }
@@ -480,7 +487,7 @@ fun WaypointDisplay(
             ) {
                 Text(
                     text = "Clear All Waypoints",
-                    color = Color(0xFFE53935),
+                    color = ClearBtnColor,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -549,7 +556,7 @@ fun WaypointListSheet(
                         modifier = Modifier.weight(1f)
                     )
                     TextButton(onClick = onDismiss) {
-                        Text("Close", color = Wayptbrclr)
+                        Text("Close", color = SelectWaypointBtnColor)
                     }
                 }
 
@@ -587,7 +594,7 @@ fun WaypointListItem(
             .padding(vertical = 4.dp)
             .clickable(onClick = onClick),
         colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) Wayptbrclr.copy(alpha = 0.2f) else Color(0xFFF5F5F5)
+            containerColor = if (isSelected) SelectWaypointBtnColor.copy(alpha = 0.2f) else Color(0xFFF5F5F5)
         )
     ) {
         Row(
@@ -625,7 +632,7 @@ fun WaypointListItem(
                 Text(
                     text = "✓",
                     fontSize = 20.sp,
-                    color = Wayptbrclr,
+                    color = SelectWaypointBtnColor,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -651,7 +658,7 @@ fun PermissionDeniedDialog(onDismiss: () -> Unit) {
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("OK", color = Wayptbrclr)
+                Text("OK", color = StartTrackingBtnColor)
             }
         }
     )
@@ -668,7 +675,7 @@ fun ClearConfirmDialog(
             Text(
                 text = "Clear All Waypoints?",
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFFE53935)
+                color = ClearBtnColor
             )
         },
         text = {
@@ -680,7 +687,7 @@ fun ClearConfirmDialog(
             TextButton(
                 onClick = onConfirm,
                 colors = ButtonDefaults.textButtonColors(
-                    contentColor = Color(0xFFE53935)
+                    contentColor = ClearBtnColor
                 )
             ) {
                 Text("DELETE ALL", fontWeight = FontWeight.Bold)
@@ -688,7 +695,7 @@ fun ClearConfirmDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("CANCEL", color = Wayptbrclr)
+                Text("CANCEL", color = SelectWaypointBtnColor)
             }
         }
     )
